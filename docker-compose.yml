@@ -1,0 +1,45 @@
+services:
+  thai-song-race:
+    build: .
+    container_name: thai-song-race
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-3000}:3000"
+    environment:
+      - PORT=3000
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-changeme}
+      - LIBRARY_DIR=/app/library
+      - DATA_DIR=/app/data
+      - SEED_DEMO_TRACKS=${SEED_DEMO_TRACKS:-false}
+      - YOUTUBE_API_KEY=${YOUTUBE_API_KEY:-}
+    volumes:
+      - ./library:/app/library
+      - ./data:/app/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Optional automatic HTTPS reverse proxy when you attach a domain name on CloudStack:
+  #   DOMAIN=songs.yourdomain.com docker compose --profile https up -d --build
+  caddy:
+    image: caddy:2-alpine
+    container_name: thai-song-race-caddy
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on:
+      - thai-song-race
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
