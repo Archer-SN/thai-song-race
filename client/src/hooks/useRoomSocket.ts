@@ -53,6 +53,7 @@ export interface ToastNotice {
 export function useRoomSocket() {
   const socketRef = useRef<Socket<ServerToClientEvents, ClientToServerEvents> | null>(null);
   const [connected, setConnected] = useState(false);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
   const [room, setRoom] = useState<RoomSnapshot | null>(null);
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [clockOffsetMs, setClockOffsetMs] = useState(0); // serverMs - localMs
@@ -80,12 +81,16 @@ export function useRoomSocket() {
 
   useEffect(() => {
     const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io({
-      transports: ['websocket', 'polling'],
+      // Start with polling so connections succeed immediately behind proxies that don't forward
+      // WebSocket Upgrade headers (e.g. OpenResty/Nginx), then upgrade to WebSocket automatically.
+      transports: ['polling', 'websocket'],
+      tryAllTransports: true,
     });
     socketRef.current = socket;
 
     socket.on('connect', () => {
       setConnected(true);
+      setConnectionError(null);
       // Auto-reconnect into previous room after phone refresh / brief drop
       const saved = loadSavedSession();
       if (saved) {
@@ -115,6 +120,11 @@ export function useRoomSocket() {
 
     socket.on('disconnect', () => {
       setConnected(false);
+    });
+
+    socket.on('connect_error', (err) => {
+      setConnected(false);
+      setConnectionError(err.message || 'Connection failed');
     });
 
     socket.on('room:state', (snapshot) => {
@@ -387,6 +397,7 @@ export function useRoomSocket() {
 
   return {
     connected,
+    connectionError,
     room,
     playerId,
     clockOffsetMs,

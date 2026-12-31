@@ -9,6 +9,7 @@ interface HomeScreenProps {
   bands: Band[];
   initialRoomCode: string;
   connected: boolean;
+  connectionError: string | null;
   onCreateRoom: (nickname: string, isSolo: boolean) => Promise<{ ok: boolean; error?: string }>;
   onJoinRoom: (roomCode: string, nickname: string) => Promise<{ ok: boolean; error?: string }>;
 }
@@ -21,6 +22,7 @@ export function HomeScreen({
   bands,
   initialRoomCode,
   connected,
+  connectionError,
   onCreateRoom,
   onJoinRoom,
 }: HomeScreenProps) {
@@ -166,6 +168,18 @@ export function HomeScreen({
             onChange={(e) => setNickname(e.target.value)}
           />
         </div>
+
+        {!connected && (
+          <div className="banner-warn">
+            {connectionError
+              ? lang === 'th'
+                ? `กำลังเชื่อมต่อเซิร์ฟเวอร์ใหม่... (${connectionError})`
+                : `Reconnecting to server... (${connectionError})`
+              : lang === 'th'
+                ? 'กำลังเชื่อมต่อเซิร์ฟเวอร์...'
+                : 'Connecting to server...'}
+          </div>
+        )}
 
         {error && <div className="banner-danger">{error}</div>}
 

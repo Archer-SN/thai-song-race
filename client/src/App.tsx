@@ -42,6 +42,7 @@ export function App() {
   const t = getTranslations(lang);
   const {
     connected,
+    connectionError,
     room,
     playerId,
     clockOffsetMs,
@@ -166,6 +167,7 @@ export function App() {
             bands={bands}
             initialRoomCode={initialRoomCode}
             connected={connected}
+            connectionError={connectionError}
             onCreateRoom={createRoom}
             onJoinRoom={joinRoom}
           />
